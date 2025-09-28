@@ -1,0 +1,105 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Job Finder AI Telegram Bot - SAM Template
+
+Globals:
+  Function:
+    Timeout: 300
+    MemorySize: 1024
+    Runtime: nodejs20.x
+    Environment:
+      Variables:
+        NODE_ENV: production
+
+Parameters:
+  TelegramBotToken:
+    Type: String
+    Description: Telegram Bot Token
+    NoEcho: true
+  
+  WebhookUrl:
+    Type: String
+    Description: Webhook URL for Telegram Bot
+    Default: ""
+
+Resources:
+  # Lambda Function
+  JobFinderFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: src/index.handler
+      Description: Job Finder AI Telegram Bot
+      Environment:
+        Variables:
+          TELEGRAM_BOT_TOKEN: !Ref TelegramBotToken
+          WEBHOOK_URL: !Ref WebhookUrl
+          USER_STATE_TABLE: !Ref UserStateTable
+      Events:
+        ApiGateway:
+          Type: Api
+          Properties:
+            Path: /webhook
+            Method: post
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref UserStateTable
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:*"
+
+  # DynamoDB Table for User State
+  UserStateTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: job-finder-user-state
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      StreamSpecification:
+        StreamViewType: NEW_AND_OLD_IMAGES
+
+  # CloudWatch Log Group
+  JobFinderLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${JobFinderFunction}"
+      RetentionInDays: 14
+
+
+Outputs:
+  JobFinderApiUrl:
+    Description: "API Gateway endpoint URL for Job Finder function"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/"
+    Export:
+      Name: !Sub "${AWS::StackName}-ApiUrl"
+
+  WebhookUrl:
+    Description: "Webhook URL to set for Telegram Bot"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/webhook"
+    Export:
+      Name: !Sub "${AWS::StackName}-WebhookUrl"
+
+  FunctionArn:
+    Description: "Job Finder Lambda Function ARN"
+    Value: !GetAtt JobFinderFunction.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-FunctionArn"
+
+  UserStateTableName:
+    Description: "DynamoDB table name for user state"
+    Value: !Ref UserStateTable
+    Export:
+      Name: !Sub "${AWS::StackName}-UserStateTable"

@@ -1,0 +1,42 @@
+{
+  "name": "job-findr-ai-bot",
+  "version": "1.0.0",
+  "description": "Telegram bot for finding relevant jobs from LinkedIn and Naukri.com using AI",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "deploy": "sam deploy",
+    "build": "npm install --production",
+    "test": "jest",
+    "lint": "eslint src/"
+  },
+  "keywords": [
+    "telegram",
+    "bot",
+    "jobs",
+    "linkedin",
+    "naukri",
+    "aws-lambda",
+    "ai"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "dependencies": {
+    "node-telegram-bot-api": "^0.64.0",
+    "aws-sdk": "^2.1490.0",
+    "jsdom": "^23.0.0",
+    "axios": "^1.6.0",
+    "cheerio": "^1.0.0-rc.12",
+    "pdf-parse": "^1.1.1",
+    "mammoth": "^1.6.0",
+    "uuid": "^9.0.1",
+    "dotenv": "^16.3.1"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "eslint": "^8.54.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
